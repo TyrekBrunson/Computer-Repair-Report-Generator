@@ -610,7 +610,7 @@
     // Issues that are documented in the notes but never order a part. Matched against the
     // verbiage's leading "(TAG):" (case-insensitive). e.g. an out-of-warranty battery that
     // still powers the unit is only noted as end-of-life — no replacement is ordered.
-    const NO_PART_TAGS = ['OOW & POWER'];
+    const NO_PART_TAGS = ['OOW & POWER', 'OOW & NO POWER'];
 
     function isNoPartIssue(issueValue) {
         const m = String(issueValue || '').match(/^\(([^)]+)\):/);
