@@ -425,7 +425,7 @@
         const worthKey = getSelectedWorthModelKey(); // non-null only when richlandSelected && qualified
         const worthQualified = !!worthKey;
         // Bug units order no parts, so they override every selection.
-        const partIssues = document.getElementById('bug-checkbox').checked ? [] : selectedIssues;
+        const partIssues = document.getElementById('bug-checkbox').checked ? [] : selectedIssues.filter(i => !i.noPart);
         const anyAdpIssue = partIssues.some(i => i.type === 'ADP');
         // Price column + Grand Total row only appear when Richland is actually resolving to
         // the priced Worth rows — its own Dell Warranty rows carry no price data.
@@ -607,6 +607,16 @@
     return 'PART';
 }
 
+    // Issues that are documented in the notes but never order a part. Matched against the
+    // verbiage's leading "(TAG):" (case-insensitive). e.g. an out-of-warranty battery that
+    // still powers the unit is only noted as end-of-life — no replacement is ordered.
+    const NO_PART_TAGS = ['OOW & POWER'];
+
+    function isNoPartIssue(issueValue) {
+        const m = String(issueValue || '').match(/^\(([^)]+)\):/);
+        return !!m && NO_PART_TAGS.includes(m[1].trim().toUpperCase());
+    }
+
     // =========================================================
     // CHECKBOX EVENT HANDLER
     // =========================================================
@@ -620,6 +630,7 @@
             value: issueValue,
             type: issueType,
             part: extractPartName(issueValue, issueType, categoryKey),
+            noPart: isNoPartIssue(issueValue),
             device: cb.getAttribute('data-device') || null,
             percentInputId: cb.getAttribute('data-percent-input') || null
         };
@@ -995,7 +1006,7 @@
         if (hasNoInitialIssue) alert('Please make sure to add an initial issue description!');
         if (hasMissingBatteryPercent()) alert('Please enter a battery percentage between 1 and 99!');
 
-        const nonAdpPartObjects = selectedIssues.filter(i => i.type === 'NON-ADP');
+        const nonAdpPartObjects = selectedIssues.filter(i => i.type === 'NON-ADP' && !i.noPart);
         const uniqueNonAdpParts = [...new Set(nonAdpPartObjects.map(i => i.part.toUpperCase()))];
         const nonAdpCount = nonAdpPartObjects.length;
         const adpIssuesCount = selectedIssues.filter(i => i.type === 'ADP' || i.type === 'MISCELLANEOUS').length;
@@ -1052,7 +1063,7 @@
 
         let line2 = line2Prefix + finalBody;
 
-        const parts = [...new Set(selectedIssues.filter(i => i.type !== 'MISCELLANEOUS' && i.type !== 'REIMAGE').map(i => i.part))];
+        const parts = [...new Set(selectedIssues.filter(i => i.type !== 'MISCELLANEOUS' && i.type !== 'REIMAGE' && !i.noPart).map(i => i.part))];
         const combinedHingeIdx = parts.indexOf('LEFT HINGE AND RIGHT HINGE');
         if (combinedHingeIdx !== -1 && parts.length > 1) parts.splice(combinedHingeIdx, 1, 'LEFT HINGE', 'RIGHT HINGE');
 
